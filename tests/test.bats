@@ -53,9 +53,7 @@ setup_addon_from_dir() {
   echo "# ddev pull with project ${PROJNAME} in ${TESTDIR} ($(pwd))" >&3
   ddev pull mittwald >&3
 
-  sha256sum -c <<- EOF
-  8c97bcaed289bbf584bf661550579f3225045e7d07dbb7f16ddc3d0522751095  assertion_file
-EOF
+  echo "8c97bcaed289bbf584bf661550579f3225045e7d07dbb7f16ddc3d0522751095  assertion_file" | sha256sum -c
 }
 
 @test "can run mw shell in web container" {
