@@ -44,6 +44,11 @@ files_import_command:
   command: |
     set -eu -o pipefail
 
+    # Write the filter file before downloading, so that it already protects
+    # local files (like a DDEV-generated wp-config.php) on the first pull;
+    # then again afterwards, to cover the files that were just downloaded.
+    mw-util write-filter-files /var/www/html
+
     # Never sync the local .ddev directory; it may contain credentials (like
     # MITTWALD_API_TOKEN in config.local.yaml) and database dumps.
     mw app download --target /var/www/html --exclude=/.ddev/
@@ -82,6 +87,10 @@ files_push_command:
     EOF
       exit 1
     fi
+
+    # Regenerate the filter file, so that it covers files created since the
+    # last pull.
+    mw-util write-filter-files /var/www/html
 
     # Never sync the local .ddev directory; it may contain credentials (like
     # MITTWALD_API_TOKEN in config.local.yaml) and database dumps.
