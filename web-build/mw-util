@@ -6,9 +6,40 @@
 ## Example: mw-util write-filter-files
 ## ExecRaw: true
 
-function render_rsync_filter_file() {
+function exists_anywhere_in() {
     local target_dir="${1}"
-    local excluded_files=("wp-config.php" "wp-config-ddev.php" "typo3temp")
+    local name="${2}"
+
+    [[ -n "$(find "${target_dir}" \( -name .git -o -name node_modules -o -name .ddev \) -prune -o -name "${name}" -print -quit)" ]]
+}
+
+function render_typo3_var_rules() {
+    local target_dir="${1}"
+
+    if [[ "${DDEV_PROJECT_TYPE:-}" != "typo3" ]] ; then
+        return
+    fi
+
+    # Composer-based TYPO3 installations store caches, locks, logs and
+    # sessions in var/, next to composer.json. Classic installations use
+    # typo3temp/var/ instead, which the typo3temp rule already covers.
+    # var/labels/ (downloaded language packs) is intentionally still synced.
+    local composer_root="${DDEV_COMPOSER_ROOT:-${target_dir}}"
+    local prefix="${composer_root#"${target_dir}"}"
+
+    for d in cache charset lock log session transient; do
+        echo "- ${prefix%/}/var/${d}/"
+    done
+}
+
+function render_rsync_filter_file() {
+    local target_dir="${1%/}"
+
+    # Environment-specific config files. They are only excluded if they exist
+    # locally, so that a pull into a project without them still downloads
+    # them. The check is recursive, and the rule (no slash) matches at any
+    # depth, so that installations in a sub-directory are covered, too.
+    local local_config_files=("wp-config.php" "wp-config-ddev.php")
 
     # The .ddev directory may contain credentials and database dumps, and
     # must never be synced. The provider commands also pass this exclusion
@@ -16,11 +47,17 @@ function render_rsync_filter_file() {
     # calls are covered, too.
     echo "- /.ddev/"
 
-    for f in ${excluded_files[@]}; do
-        if [[ -e "${target_dir}/${f}" ]] ; then
+    # TYPO3 temporary files (classic mode: typo3temp/var/; all modes:
+    # typo3temp/assets/ in the document root), at any depth
+    echo "- typo3temp"
+
+    for f in "${local_config_files[@]}"; do
+        if exists_anywhere_in "${target_dir}" "${f}" ; then
             echo "- ${f}"
         fi
     done
+
+    render_typo3_var_rules "${target_dir}"
 
     echo "+ **"
 }
