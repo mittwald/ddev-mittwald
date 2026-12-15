@@ -44,7 +44,9 @@ files_import_command:
   command: |
     set -eu -o pipefail
 
-    mw app download --target /var/www/html
+    # Never sync the local .ddev directory; it may contain credentials (like
+    # MITTWALD_API_TOKEN in config.local.yaml) and database dumps.
+    mw app download --target /var/www/html --exclude=/.ddev/
     mw-util write-filter-files /var/www/html
 
 # push is a dangerous command. If not absolutely needed it's better to delete these lines.
@@ -81,4 +83,6 @@ files_push_command:
       exit 1
     fi
 
-    mw app upload --source /var/www/html/
+    # Never sync the local .ddev directory; it may contain credentials (like
+    # MITTWALD_API_TOKEN in config.local.yaml) and database dumps.
+    mw app upload --source /var/www/html/ --exclude=/.ddev/

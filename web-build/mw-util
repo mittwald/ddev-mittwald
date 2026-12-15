@@ -10,6 +10,12 @@ function render_rsync_filter_file() {
     local target_dir="${1}"
     local excluded_files=("wp-config.php" "wp-config-ddev.php" "typo3temp")
 
+    # The .ddev directory may contain credentials and database dumps, and
+    # must never be synced. The provider commands also pass this exclusion
+    # explicitly; it is repeated here so that manual "ddev mw app upload"
+    # calls are covered, too.
+    echo "- /.ddev/"
+
     for f in ${excluded_files[@]}; do
         if [[ -e "${target_dir}/${f}" ]] ; then
             echo "- ${f}"
