@@ -61,7 +61,14 @@ db_push_command:
       exit 1
     fi
 
-    database_id=$(mw app get -ojson | jq -r 'if has("linkedDatabases") then ((.linkedDatabases[] | select(.purpose == "primary")).databaseId) else empty end')
+    # Use the same database selection as db_pull_command; otherwise, push may
+    # overwrite a different database than the one that was pulled from.
+    database_id="${MITTWALD_DATABASE_ID:-}"
+
+    if [[ -z "${database_id}" ]] ; then
+      database_id=$(mw app get -ojson | jq -r 'if has("linkedDatabases") then ((.linkedDatabases[] | select(.purpose == "primary")).databaseId) else empty end')
+    fi
+
     if [[ -n "${database_id:-}" ]] ; then
       gzip -dc db.sql.gz | mw database mysql import "${database_id}" -i -
     else
